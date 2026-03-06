@@ -1,0 +1,75 @@
+{
+  "script": "String validate_carrier(Object value, Map data) {\n    def v = value != null ? value.toString().trim() : \"\"\n    if (!v) return null\n    \n    if (v == \"ALL\") return null\n    \n    def carriers = v.split(\",\")\n    def pattern = /^[A-Z]{2}$/\n    \n    for (def carrier : carriers) {\n        def trimmed = carrier.trim()\n        if (!trimmed) {\n            return \"格式要求：航司二字码不能为空，多个值使用逗号分隔。正确示例：CA,MU,CZ 或 ALL\"\n        }\n        if (trimmed == \"ALL\") {\n            return \"格式要求：ALL 不能与其他航司二字码同时使用。正确示例：CA,MU,CZ 或 ALL\"\n        }\n        if (!(trimmed ==~ pattern)) {\n            return \"格式要求：航司二字码必须为2个大写字母。正确示例：CA,MU,CZ 或 ALL\"\n        }\n    }\n    \n    return null\n}\n\nMap validate(Map data) {\n    def errors = [:]\n    def e = validate_carrier(data.carrier, data)\n    if (e) errors.carrier = e\n    return errors\n}",
+  "testCases": [
+    {
+      "caseName": "空值通过校验",
+      "inputData": {"carrier": ""},
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "null值通过校验",
+      "inputData": {"carrier": null},
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ALL值通过校验",
+      "inputData": {"carrier": "ALL"},
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "单个有效航司二字码通过校验",
+      "inputData": {"carrier": "CA"},
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "多个有效航司二字码通过校验",
+      "inputData": {"carrier": "CA,MU,CZ"},
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "带空格的多个航司二字码通过校验",
+      "inputData": {"carrier": "CA, MU, CZ"},
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "小写字母应报错",
+      "inputData": {"carrier": "ca"},
+      "expectedErrors": {"carrier": "格式要求：航司二字码必须为2个大写字母。正确示例：CA,MU,CZ 或 ALL"}
+    },
+    {
+      "caseName": "单个字母应报错",
+      "inputData": {"carrier": "C"},
+      "expectedErrors": {"carrier": "格式要求：航司二字码必须为2个大写字母。正确示例：CA,MU,CZ 或 ALL"}
+    },
+    {
+      "caseName": "三个字母应报错",
+      "inputData": {"carrier": "CAA"},
+      "expectedErrors": {"carrier": "格式要求：航司二字码必须为2个大写字母。正确示例：CA,MU,CZ 或 ALL"}
+    },
+    {
+      "caseName": "包含数字应报错",
+      "inputData": {"carrier": "C1"},
+      "expectedErrors": {"carrier": "格式要求：航司二字码必须为2个大写字母。正确示例：CA,MU,CZ 或 ALL"}
+    },
+    {
+      "caseName": "多个值中有一个无效应报错",
+      "inputData": {"carrier": "CA,mu,CZ"},
+      "expectedErrors": {"carrier": "格式要求：航司二字码必须为2个大写字母。正确示例：CA,MU,CZ 或 ALL"}
+    },
+    {
+      "caseName": "ALL与其他值混用应报错",
+      "inputData": {"carrier": "ALL,CA"},
+      "expectedErrors": {"carrier": "格式要求：ALL 不能与其他航司二字码同时使用。正确示例：CA,MU,CZ 或 ALL"}
+    },
+    {
+      "caseName": "包含空值应报错",
+      "inputData": {"carrier": "CA,,CZ"},
+      "expectedErrors": {"carrier": "格式要求：航司二字码不能为空，多个值使用逗号分隔。正确示例：CA,MU,CZ 或 ALL"}
+    },
+    {
+      "caseName": "仅逗号应报错",
+      "inputData": {"carrier": ","},
+      "expectedErrors": {"carrier": "格式要求：航司二字码不能为空，多个值使用逗号分隔。正确示例：CA,MU,CZ 或 ALL"}
+    }
+  ]
+}
