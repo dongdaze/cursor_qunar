@@ -1,0 +1,80 @@
+{
+  "script": "String validate_productMark(Object value, Map data) {\n    def v = value != null ? value.toString().trim() : \"\"\n    if (!v) return null\n    \n    def upperV = v.toUpperCase()\n    if (upperV == \"ALL\") return null\n    \n    def parts = v.split(\",\")\n    for (def part : parts) {\n        def trimmedPart = part.trim()\n        if (!trimmedPart) {\n            return \"格式要求：使用逗号分隔多个数字，或使用 ALL；正确示例：100,200 或 ALL\"\n        }\n        if (trimmedPart.toUpperCase() == \"ALL\") {\n            return \"格式要求：ALL 不能与其他值同时使用；正确示例：100,200 或 ALL\"\n        }\n        if (!trimmedPart.matches(\"^\\\\d+$\")) {\n            return \"格式要求：必须为数字，多个值用逗号分隔；正确示例：100,200 或 ALL\"\n        }\n    }\n    return null\n}\n\nMap validate(Map data) {\n    def errors = [:]\n    def e = validate_productMark(data.productMark, data)\n    if (e) errors.productMark = e\n    return errors\n}",
+  "testCases": [
+    {
+      "caseName": "空值通过（默认匹配所有产品）",
+      "inputData": { "productMark": null },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "空字符串通过",
+      "inputData": { "productMark": "" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ALL 值通过（不区分大小写）",
+      "inputData": { "productMark": "ALL" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "all 小写通过",
+      "inputData": { "productMark": "all" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "单个数字通过",
+      "inputData": { "productMark": "100" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "多个数字用逗号分隔通过",
+      "inputData": { "productMark": "100,200" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "多个数字带空格通过",
+      "inputData": { "productMark": "100, 200, 300" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "包含非数字字符报错",
+      "inputData": { "productMark": "100a" },
+      "expectedErrors": { "productMark": "格式要求：必须为数字，多个值用逗号分隔；正确示例：100,200 或 ALL" }
+    },
+    {
+      "caseName": "ALL 与其他值混用报错",
+      "inputData": { "productMark": "ALL,100" },
+      "expectedErrors": { "productMark": "格式要求：ALL 不能与其他值同时使用；正确示例：100,200 或 ALL" }
+    },
+    {
+      "caseName": "连续逗号报错",
+      "inputData": { "productMark": "100,,200" },
+      "expectedErrors": { "productMark": "格式要求：使用逗号分隔多个数字，或使用 ALL；正确示例：100,200 或 ALL" }
+    },
+    {
+      "caseName": "开头逗号报错",
+      "inputData": { "productMark": ",100,200" },
+      "expectedErrors": { "productMark": "格式要求：使用逗号分隔多个数字，或使用 ALL；正确示例：100,200 或 ALL" }
+    },
+    {
+      "caseName": "结尾逗号报错",
+      "inputData": { "productMark": "100,200," },
+      "expectedErrors": { "productMark": "格式要求：使用逗号分隔多个数字，或使用 ALL；正确示例：100,200 或 ALL" }
+    },
+    {
+      "caseName": "包含小数报错",
+      "inputData": { "productMark": "100.5" },
+      "expectedErrors": { "productMark": "格式要求：必须为数字，多个值用逗号分隔；正确示例：100,200 或 ALL" }
+    },
+    {
+      "caseName": "包含负号报错",
+      "inputData": { "productMark": "-100" },
+      "expectedErrors": { "productMark": "格式要求：必须为数字，多个值用逗号分隔；正确示例：100,200 或 ALL" }
+    },
+    {
+      "caseName": "纯字符串报错",
+      "inputData": { "productMark": "abc" },
+      "expectedErrors": { "productMark": "格式要求：必须为数字，多个值用逗号分隔；正确示例：100,200 或 ALL" }
+    }
+  ]
+}
