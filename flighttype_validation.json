@@ -1,0 +1,75 @@
+{
+  "script": "String validate_flightType(Object value, Map data) {\n    def v = value != null ? value.toString().trim() : \"\"\n    if (!v) return null\n    def validTypes = [\"SINGLE\", \"ROUND\", \"CONNECT\"]\n    if (!validTypes.contains(v.toUpperCase())) {\n        return \"格式要求：必须为有效航程类型，正确示例：SINGLE（单程）、ROUND（往返）、CONNECT（联程）\"\n    }\n    return null\n}\n\nMap validateCrossRules(Map data) {\n    def errors = [:] \n    def flightType = data.flightType != null ? data.flightType.toString().trim() : \"\"\n    def carrier2 = data.carrier2 != null ? data.carrier2.toString().trim() : \"\"\n    if (flightType.toUpperCase() == \"SINGLE\" && carrier2 && carrier2.toUpperCase() != \"ALL\") {\n        errors.carrier2 = \"当 flightType 为 SINGLE 时，carrier2 必须为空或 ALL\"\n    }\n    return errors\n}\n\nMap validate(Map data) {\n    def errors = [:] \n    def e = validate_flightType(data.flightType, data)\n    if (e) errors.flightType = e\n    def crossErrors = validateCrossRules(data)\n    errors.putAll(crossErrors)\n    return errors\n}",
+  "testCases": [
+    {
+      "caseName": "有效值 SINGLE",
+      "inputData": { "flightType": "SINGLE" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "有效值 ROUND",
+      "inputData": { "flightType": "ROUND" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "有效值 CONNECT",
+      "inputData": { "flightType": "CONNECT" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "空值应通过（有默认值）",
+      "inputData": { "flightType": "" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "null 值应通过（有默认值）",
+      "inputData": { "flightType": null },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "无效值 OTHER",
+      "inputData": { "flightType": "OTHER" },
+      "expectedErrors": { "flightType": "格式要求：必须为有效航程类型，正确示例：SINGLE（单程）、ROUND（往返）、CONNECT（联程）" }
+    },
+    {
+      "caseName": "无效值空字符串",
+      "inputData": { "flightType": "   " },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "大小写不敏感 SINGLE",
+      "inputData": { "flightType": "single" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "大小写不敏感 ROUND",
+      "inputData": { "flightType": "round" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "SINGLE 时 carrier2 为空应通过",
+      "inputData": { "flightType": "SINGLE", "carrier2": "" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "SINGLE 时 carrier2 为 ALL 应通过",
+      "inputData": { "flightType": "SINGLE", "carrier2": "ALL" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "SINGLE 时 carrier2 有值应报错",
+      "inputData": { "flightType": "SINGLE", "carrier2": "CA" },
+      "expectedErrors": { "carrier2": "当 flightType 为 SINGLE 时，carrier2 必须为空或 ALL" }
+    },
+    {
+      "caseName": "ROUND 时 carrier2 有值应通过",
+      "inputData": { "flightType": "ROUND", "carrier2": "CA" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "CONNECT 时 carrier2 有值应通过",
+      "inputData": { "flightType": "CONNECT", "carrier2": "MU" },
+      "expectedErrors": {}
+    }
+  ]
+}
