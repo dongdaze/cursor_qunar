@@ -1,0 +1,65 @@
+{
+  "script": "String validate_productMark(Object value, Map data) {\n    def v = value != null ? value.toString().trim() : \"\"\n    if (!v) return null\n    \n    if (v == \"ALL\") return null\n    \n    def parts = v.split(\",\")\n    for (def part in parts) {\n        def trimmedPart = part.trim()\n        if (!trimmedPart) {\n            return \"格式要求：产品 mark 值不能包含空值，正确示例：100,200 或 ALL\"\n        }\n        if (trimmedPart != \"ALL\" && !trimmedPart.matches(/^\\d+$/)) {\n            return \"格式要求：产品 mark 值必须为数字，正确示例：100,200 或 ALL\"\n        }\n    }\n    \n    return null\n}\n\nMap validate(Map data) {\n    def errors = [:]\n    def e = validate_productMark(data.productMark, data)\n    if (e) errors.productMark = e\n    return errors\n}",
+  "testCases": [
+    {
+      "caseName": "空值或null应通过（可选字段）",
+      "inputData": {"productMark": null},
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "空字符串应通过",
+      "inputData": {"productMark": ""},
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ALL值应通过",
+      "inputData": {"productMark": "ALL"},
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "单个数字应通过",
+      "inputData": {"productMark": "100"},
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "多个数字逗号分隔应通过",
+      "inputData": {"productMark": "100,200,300"},
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "带空格的多个数字应通过",
+      "inputData": {"productMark": "100, 200, 300"},
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "包含非数字字符应失败",
+      "inputData": {"productMark": "100a"},
+      "expectedErrors": {"productMark": "格式要求：产品 mark 值必须为数字，正确示例：100,200 或 ALL"}
+    },
+    {
+      "caseName": "多个值中包含非数字应失败",
+      "inputData": {"productMark": "100,abc,200"},
+      "expectedErrors": {"productMark": "格式要求：产品 mark 值必须为数字，正确示例：100,200 或 ALL"}
+    },
+    {
+      "caseName": "包含空值应失败",
+      "inputData": {"productMark": "100,,200"},
+      "expectedErrors": {"productMark": "格式要求：产品 mark 值不能包含空值，正确示例：100,200 或 ALL"}
+    },
+    {
+      "caseName": "包含负号应失败",
+      "inputData": {"productMark": "-100"},
+      "expectedErrors": {"productMark": "格式要求：产品 mark 值必须为数字，正确示例：100,200 或 ALL"}
+    },
+    {
+      "caseName": "包含小数点应失败",
+      "inputData": {"productMark": "100.5"},
+      "expectedErrors": {"productMark": "格式要求：产品 mark 值必须为数字，正确示例：100,200 或 ALL"}
+    },
+    {
+      "caseName": "ALL与其他值混合应失败",
+      "inputData": {"productMark": "ALL,100"},
+      "expectedErrors": {"productMark": "格式要求：产品 mark 值必须为数字，正确示例：100,200 或 ALL"}
+    }
+  ]
+}
