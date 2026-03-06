@@ -1,0 +1,70 @@
+{
+  "script": "String validate_domain(Object value, Map data) {\n    def v = value != null ? value.toString().trim() : \"\"\n    if (!v) return null\n    \n    if (v == \"ALL\") return null\n    \n    if (v.contains(\" \")) {\n        return \"格式要求：域名或前缀不能包含空格，多个值使用逗号分隔，正确示例：tjf.trade.qunar.com,ppg.trade.qunar.com 或 tjf,ppg\"\n    }\n    \n    def parts = v.split(\",\")\n    for (def part : parts) {\n        part = part.trim()\n        if (!part) {\n            return \"格式要求：逗号分隔的值不能为空，正确示例：tjf.trade.qunar.com,ppg.trade.qunar.com 或 tjf,ppg\"\n        }\n        \n        if (part.contains(\".\")) {\n            if (!part.matches(/^[a-zA-Z0-9][a-zA-Z0-9.-]*[a-zA-Z0-9]$/)) {\n                return \"格式要求：完整域名格式不正确，正确示例：tjf.trade.qunar.com\"\n            }\n            if (part.startsWith(\".\") || part.endsWith(\".\")) {\n                return \"格式要求：域名不能以点开头或结尾，正确示例：tjf.trade.qunar.com\"\n            }\n            if (part.contains(\"..\")) {\n                return \"格式要求：域名不能包含连续的点，正确示例：tjf.trade.qunar.com\"\n            }\n        } else {\n            if (!part.matches(/^[a-zA-Z0-9_-]+$/)) {\n                return \"格式要求：域名前缀格式不正确，正确示例：tjf 或 ppg\"\n            }\n        }\n    }\n    \n    return null\n}\n\nMap validate(Map data) {\n    def errors = [:]\n    def e = validate_domain(data.domain, data)\n    if (e) errors.domain = e\n    return errors\n}",
+  "testCases": [
+    {
+      "caseName": "空值应通过（默认匹配所有代理商）",
+      "inputData": { "domain": null },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "空字符串应通过",
+      "inputData": { "domain": "" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ALL值应通过",
+      "inputData": { "domain": "ALL" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "单个完整域名应通过",
+      "inputData": { "domain": "tjf.trade.qunar.com" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "多个完整域名应通过",
+      "inputData": { "domain": "tjf.trade.qunar.com,ppg.trade.qunar.com" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "单个域名前缀应通过",
+      "inputData": { "domain": "tjf" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "多个域名前缀应通过",
+      "inputData": { "domain": "tjf,ppg" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "混合格式应通过",
+      "inputData": { "domain": "tjf.trade.qunar.com,ppg" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "包含空格应失败",
+      "inputData": { "domain": "tjf trade.qunar.com" },
+      "expectedErrors": { "domain": "格式要求：域名或前缀不能包含空格，多个值使用逗号分隔，正确示例：tjf.trade.qunar.com,ppg.trade.qunar.com 或 tjf,ppg" }
+    },
+    {
+      "caseName": "逗号后为空应失败",
+      "inputData": { "domain": "tjf," },
+      "expectedErrors": { "domain": "格式要求：逗号分隔的值不能为空，正确示例：tjf.trade.qunar.com,ppg.trade.qunar.com 或 tjf,ppg" }
+    },
+    {
+      "caseName": "域名以点开头应失败",
+      "inputData": { "domain": ".trade.qunar.com" },
+      "expectedErrors": { "domain": "格式要求：域名不能以点开头或结尾，正确示例：tjf.trade.qunar.com" }
+    },
+    {
+      "caseName": "域名包含连续点应失败",
+      "inputData": { "domain": "tjf..trade.qunar.com" },
+      "expectedErrors": { "domain": "格式要求：域名不能包含连续的点，正确示例：tjf.trade.qunar.com" }
+    },
+    {
+      "caseName": "前缀包含特殊字符应失败",
+      "inputData": { "domain": "tjf@ppg" },
+      "expectedErrors": { "domain": "格式要求：域名前缀格式不正确，正确示例：tjf 或 ppg" }
+    }
+  ]
+}
