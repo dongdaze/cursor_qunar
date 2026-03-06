@@ -1,0 +1,65 @@
+{
+  "script": "String validate_carrier(Object value, Map data) {\n    def v = value != null ? value.toString().trim() : \"\"\n    if (!v) return null\n    if (v == \"ALL\") return null\n    def carriers = v.split(\",\").collect { it.trim() }.findAll { it }\n    if (carriers.isEmpty()) return \"格式要求：航司二字码，支持多值使用逗号分隔，或填写 ALL；正确示例：CA,MU,CZ 或 ALL\"\n    for (def carrier : carriers) {\n        if (!carrier.matches(\"^[A-Z]{2}$\")) {\n            return \"格式要求：航司二字码必须为2个大写字母，支持多值使用逗号分隔，或填写 ALL；正确示例：CA,MU,CZ 或 ALL\"\n        }\n    }\n    return null\n}\n\nMap validate(Map data) {\n    def errors = [:]\n    def e = validate_carrier(data.carrier, data)\n    if (e) errors.carrier = e\n    return errors\n}",
+  "testCases": [
+    {
+      "caseName": "空值应通过（默认匹配所有航司）",
+      "inputData": { "carrier": null },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "空字符串应通过（默认匹配所有航司）",
+      "inputData": { "carrier": "" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ALL应通过",
+      "inputData": { "carrier": "ALL" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "单个有效航司码应通过",
+      "inputData": { "carrier": "CA" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "多个有效航司码应通过",
+      "inputData": { "carrier": "CA,MU,CZ" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "带空格的逗号分隔应通过",
+      "inputData": { "carrier": "CA, MU, CZ" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "小写字母应失败",
+      "inputData": { "carrier": "ca" },
+      "expectedErrors": { "carrier": "格式要求：航司二字码必须为2个大写字母，支持多值使用逗号分隔，或填写 ALL；正确示例：CA,MU,CZ 或 ALL" }
+    },
+    {
+      "caseName": "单个字母应失败",
+      "inputData": { "carrier": "C" },
+      "expectedErrors": { "carrier": "格式要求：航司二字码必须为2个大写字母，支持多值使用逗号分隔，或填写 ALL；正确示例：CA,MU,CZ 或 ALL" }
+    },
+    {
+      "caseName": "三个字母应失败",
+      "inputData": { "carrier": "CAA" },
+      "expectedErrors": { "carrier": "格式要求：航司二字码必须为2个大写字母，支持多值使用逗号分隔，或填写 ALL；正确示例：CA,MU,CZ 或 ALL" }
+    },
+    {
+      "caseName": "包含数字应失败",
+      "inputData": { "carrier": "CA1" },
+      "expectedErrors": { "carrier": "格式要求：航司二字码必须为2个大写字母，支持多值使用逗号分隔，或填写 ALL；正确示例：CA,MU,CZ 或 ALL" }
+    },
+    {
+      "caseName": "多个值中有一个无效应失败",
+      "inputData": { "carrier": "CA,mu,CZ" },
+      "expectedErrors": { "carrier": "格式要求：航司二字码必须为2个大写字母，支持多值使用逗号分隔，或填写 ALL；正确示例：CA,MU,CZ 或 ALL" }
+    },
+    {
+      "caseName": "只有逗号应失败",
+      "inputData": { "carrier": "," },
+      "expectedErrors": { "carrier": "格式要求：航司二字码，支持多值使用逗号分隔，或填写 ALL；正确示例：CA,MU,CZ 或 ALL" }
+    }
+  ]
+}
