@@ -1,0 +1,90 @@
+{
+  "script": "String validate_tag(Object value, Map data) {\n    def v = value != null ? value.toString().trim() : \"\"\n    if (!v) return null\n    \n    if (v == \"ALL\") return null\n    \n    def parts = v.split(\",\")\n    def seen = [] as Set\n    \n    for (def part in parts) {\n        def trimmed = part.trim()\n        if (!trimmed) {\n            return \"格式要求：tag 值不能为空，多个值使用逗号分隔，正确示例：tag1,tag2 或 ALL\"\n        }\n        if (trimmed == \"ALL\") {\n            return \"格式要求：ALL 不能与其他 tag 值同时使用，正确示例：tag1,tag2 或单独使用 ALL\"\n        }\n        if (seen.contains(trimmed)) {\n            return \"格式要求：tag 值不能重复，正确示例：tag1,tag2\"\n        }\n        seen.add(trimmed)\n        \n        if (trimmed.length() > 100) {\n            return \"格式要求：单个 tag 值长度不能超过 100 个字符，正确示例：tag1,tag2\"\n        }\n        \n        if (!trimmed.matches(/^[\\w\\-\\u4e00-\\u9fa5]+$/)) {\n            return \"格式要求：tag 值只能包含字母、数字、下划线、连字符和中文，正确示例：tag1,tag2 或 tag_1,tag-2\"\n        }\n    }\n    \n    return null\n}\n\nMap validate(Map data) {\n    def errors = [:]\n    def e = validate_tag(data.tag, data)\n    if (e) errors.tag = e\n    return errors\n}",
+  "testCases": [
+    {
+      "caseName": "空值通过校验",
+      "inputData": {"tag": null},
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "空字符串通过校验",
+      "inputData": {"tag": ""},
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ALL值通过校验",
+      "inputData": {"tag": "ALL"},
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "单个tag值通过校验",
+      "inputData": {"tag": "tag1"},
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "多个tag值通过校验",
+      "inputData": {"tag": "tag1,tag2,tag3"},
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "包含中文的tag值通过校验",
+      "inputData": {"tag": "标签1,标签2"},
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "包含下划线和连字符的tag值通过校验",
+      "inputData": {"tag": "tag_1,tag-2"},
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "逗号后为空字符串应报错",
+      "inputData": {"tag": "tag1,"},
+      "expectedErrors": {"tag": "格式要求：tag 值不能为空，多个值使用逗号分隔，正确示例：tag1,tag2 或 ALL"}
+    },
+    {
+      "caseName": "逗号前为空字符串应报错",
+      "inputData": {"tag": ",tag1"},
+      "expectedErrors": {"tag": "格式要求：tag 值不能为空，多个值使用逗号分隔，正确示例：tag1,tag2 或 ALL"}
+    },
+    {
+      "caseName": "连续逗号应报错",
+      "inputData": {"tag": "tag1,,tag2"},
+      "expectedErrors": {"tag": "格式要求：tag 值不能为空，多个值使用逗号分隔，正确示例：tag1,tag2 或 ALL"}
+    },
+    {
+      "caseName": "ALL与其他值混用应报错",
+      "inputData": {"tag": "ALL,tag1"},
+      "expectedErrors": {"tag": "格式要求：ALL 不能与其他 tag 值同时使用，正确示例：tag1,tag2 或单独使用 ALL"}
+    },
+    {
+      "caseName": "重复的tag值应报错",
+      "inputData": {"tag": "tag1,tag1"},
+      "expectedErrors": {"tag": "格式要求：tag 值不能重复，正确示例：tag1,tag2"}
+    },
+    {
+      "caseName": "包含空格分隔的重复值应报错",
+      "inputData": {"tag": "tag1, tag1"},
+      "expectedErrors": {"tag": "格式要求：tag 值不能重复，正确示例：tag1,tag2"}
+    },
+    {
+      "caseName": "包含非法字符应报错",
+      "inputData": {"tag": "tag@1"},
+      "expectedErrors": {"tag": "格式要求：tag 值只能包含字母、数字、下划线、连字符和中文，正确示例：tag1,tag2 或 tag_1,tag-2"}
+    },
+    {
+      "caseName": "包含特殊符号应报错",
+      "inputData": {"tag": "tag#1,tag$2"},
+      "expectedErrors": {"tag": "格式要求：tag 值只能包含字母、数字、下划线、连字符和中文，正确示例：tag1,tag2 或 tag_1,tag-2"}
+    },
+    {
+      "caseName": "超长tag值应报错",
+      "inputData": {"tag": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+      "expectedErrors": {"tag": "格式要求：单个 tag 值长度不能超过 100 个字符，正确示例：tag1,tag2"}
+    },
+    {
+      "caseName": "带空格的tag值应自动trim后校验",
+      "inputData": {"tag": " tag1 , tag2 "},
+      "expectedErrors": {}
+    }
+  ]
+}
