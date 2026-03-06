@@ -1,0 +1,65 @@
+{
+  "script": "String validate_ruleType(Object value, Map data) {\n    def v = value != null ? value.toString().trim() : \"\"\n    if (!v) return \"规则类型不能为空\"\n    if (v.length() > 100) return \"规则类型长度不能超过100个字符\"\n    if (!v.matches(/^[a-zA-Z0-9_]+$/)) return \"规则类型格式要求：只能包含字母、数字和下划线，正确示例：RULE_TYPE_1\"\n    return null\n}\nMap validate(Map data) {\n    def errors = [:]\n    def e = validate_ruleType(data.ruleType, data)\n    if (e) errors.ruleType = e\n    return errors\n}",
+  "testCases": [
+    {
+      "caseName": "正常值-字母数字下划线",
+      "inputData": { "ruleType": "RULE_TYPE_1" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "正常值-纯字母",
+      "inputData": { "ruleType": "USER_PORTRAIT" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "正常值-纯数字",
+      "inputData": { "ruleType": "123" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "必填校验-空值",
+      "inputData": { "ruleType": "" },
+      "expectedErrors": { "ruleType": "规则类型不能为空" }
+    },
+    {
+      "caseName": "必填校验-null值",
+      "inputData": { "ruleType": null },
+      "expectedErrors": { "ruleType": "规则类型不能为空" }
+    },
+    {
+      "caseName": "必填校验-仅空格",
+      "inputData": { "ruleType": "   " },
+      "expectedErrors": { "ruleType": "规则类型不能为空" }
+    },
+    {
+      "caseName": "格式校验-包含特殊字符",
+      "inputData": { "ruleType": "RULE-TYPE" },
+      "expectedErrors": { "ruleType": "规则类型格式要求：只能包含字母、数字和下划线，正确示例：RULE_TYPE_1" }
+    },
+    {
+      "caseName": "格式校验-包含中文字符",
+      "inputData": { "ruleType": "规则类型" },
+      "expectedErrors": { "ruleType": "规则类型格式要求：只能包含字母、数字和下划线，正确示例：RULE_TYPE_1" }
+    },
+    {
+      "caseName": "格式校验-包含空格",
+      "inputData": { "ruleType": "RULE TYPE" },
+      "expectedErrors": { "ruleType": "规则类型格式要求：只能包含字母、数字和下划线，正确示例：RULE_TYPE_1" }
+    },
+    {
+      "caseName": "长度校验-超过100字符",
+      "inputData": { "ruleType": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" },
+      "expectedErrors": { "ruleType": "规则类型长度不能超过100个字符" }
+    },
+    {
+      "caseName": "边界值-100字符",
+      "inputData": { "ruleType": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "正常值-下划线开头",
+      "inputData": { "ruleType": "_RULE_TYPE" },
+      "expectedErrors": {}
+    }
+  ]
+}
