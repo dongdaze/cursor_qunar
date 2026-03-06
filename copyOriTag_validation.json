@@ -1,0 +1,70 @@
+{
+  "script": "String validate_copyOriTag(Object value, Map data) {\n    def v = value != null ? value.toString().trim() : \"\"\n    if (!v) return null\n    \n    // 检查是否为 \"ALL\"\n    if (v == \"ALL\") return null\n    \n    // 检查是否包含逗号（多值情况）\n    if (v.contains(\",\")) {\n        def parts = v.split(\",\")\n        def emptyParts = []\n        for (int i = 0; i < parts.size(); i++) {\n            def part = parts[i].trim()\n            if (!part) {\n                emptyParts.add(i + 1)\n            }\n        }\n        if (emptyParts.size() > 0) {\n            return \"格式要求：多个值使用逗号分隔，每个值不能为空。错误位置：第 \" + emptyParts.join(\"、\") + \" 个值\"\n        }\n        // 检查是否有重复值\n        def uniqueParts = parts.collect { it.trim() }.findAll { it }\n        if (uniqueParts.size() != uniqueParts.unique().size()) {\n            return \"格式要求：多个值不能重复\"\n        }\n    } else {\n        // 单值情况，已经 trim 过，如果为空会在开头返回 null\n        // 这里不需要额外检查，因为前面已经处理了空值\n    }\n    \n    return null\n}\n\nMap validate(Map data) {\n    def errors = [:]\n    def e = validate_copyOriTag(data.copyOriTag, data)\n    if (e) errors.copyOriTag = e\n    return errors\n}",
+  "testCases": [
+    {
+      "caseName": "空值通过校验",
+      "inputData": { "copyOriTag": null },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "空字符串通过校验",
+      "inputData": { "copyOriTag": "" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "仅空格通过校验",
+      "inputData": { "copyOriTag": "   " },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ALL值通过校验",
+      "inputData": { "copyOriTag": "ALL" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "单个有效值通过校验",
+      "inputData": { "copyOriTag": "oriTag1" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "多个有效值通过校验",
+      "inputData": { "copyOriTag": "oriTag1,oriTag2" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "多个有效值带空格通过校验",
+      "inputData": { "copyOriTag": "oriTag1, oriTag2, oriTag3" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "多个值中包含空值应报错",
+      "inputData": { "copyOriTag": "oriTag1,,oriTag2" },
+      "expectedErrors": { "copyOriTag": "格式要求：多个值使用逗号分隔，每个值不能为空。错误位置：第 2 个值" }
+    },
+    {
+      "caseName": "多个值中首尾有空值应报错",
+      "inputData": { "copyOriTag": ",oriTag1,oriTag2" },
+      "expectedErrors": { "copyOriTag": "格式要求：多个值使用逗号分隔，每个值不能为空。错误位置：第 1 个值" }
+    },
+    {
+      "caseName": "多个值中末尾有空值应报错",
+      "inputData": { "copyOriTag": "oriTag1,oriTag2," },
+      "expectedErrors": { "copyOriTag": "格式要求：多个值使用逗号分隔，每个值不能为空。错误位置：第 3 个值" }
+    },
+    {
+      "caseName": "多个值中包含仅空格的值应报错",
+      "inputData": { "copyOriTag": "oriTag1,  ,oriTag2" },
+      "expectedErrors": { "copyOriTag": "格式要求：多个值使用逗号分隔，每个值不能为空。错误位置：第 2 个值" }
+    },
+    {
+      "caseName": "多个值重复应报错",
+      "inputData": { "copyOriTag": "oriTag1,oriTag2,oriTag1" },
+      "expectedErrors": { "copyOriTag": "格式要求：多个值不能重复" }
+    },
+    {
+      "caseName": "单个值带前后空格通过校验",
+      "inputData": { "copyOriTag": "  oriTag1  " },
+      "expectedErrors": {}
+    }
+  ]
+}
