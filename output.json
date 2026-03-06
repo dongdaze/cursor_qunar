@@ -1,0 +1,91 @@
+{
+  "script": "String validate_userPortraitType(Object value, Map data) {\n    def v = value != null ? value.toString().trim() : \"\"\n    def ruleType = data.ruleType != null ? data.ruleType.toString().trim() : \"\"\n    \n    // 仅用于 USER_PORTRAIT 规则类型\n    if (ruleType != \"USER_PORTRAIT\") {\n        // 非 USER_PORTRAIT 规则类型时，userPortraitType 必须为空\n        if (v) {\n            return \"userPortraitType 仅用于 USER_PORTRAIT 规则类型，当前 ruleType 为 ${ruleType}，应留空\"\n        }\n        return null\n    }\n    \n    // USER_PORTRAIT 规则类型时的校验\n    if (!v) {\n        // 允许为空，系统会使用默认值 1\n        return null\n    }\n    \n    // 必须是有效的枚举值\n    if (v != \"0\" && v != \"1\") {\n        return \"格式要求：userPortraitType 必须为 0 或 1，正确示例：0（仅证件号）或 1（证件号_名称），当前值：${v}\"\n    }\n    \n    return null\n}\n\nMap validate(Map data) {\n    def errors = [:]\n    def e = validate_userPortraitType(data.userPortraitType, data)\n    if (e) errors.userPortraitType = e\n    return errors\n}",
+  "testCases": [
+    {
+      "caseName": "USER_PORTRAIT规则类型_有效值0",
+      "inputData": {
+        "ruleType": "USER_PORTRAIT",
+        "userPortraitType": "0"
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "USER_PORTRAIT规则类型_有效值1",
+      "inputData": {
+        "ruleType": "USER_PORTRAIT",
+        "userPortraitType": "1"
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "USER_PORTRAIT规则类型_空值使用默认值",
+      "inputData": {
+        "ruleType": "USER_PORTRAIT",
+        "userPortraitType": ""
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "USER_PORTRAIT规则类型_无效枚举值",
+      "inputData": {
+        "ruleType": "USER_PORTRAIT",
+        "userPortraitType": "2"
+      },
+      "expectedErrors": {
+        "userPortraitType": "格式要求：userPortraitType 必须为 0 或 1，正确示例：0（仅证件号）或 1（证件号_名称），当前值：2"
+      }
+    },
+    {
+      "caseName": "USER_PORTRAIT规则类型_无效字符串值",
+      "inputData": {
+        "ruleType": "USER_PORTRAIT",
+        "userPortraitType": "abc"
+      },
+      "expectedErrors": {
+        "userPortraitType": "格式要求：userPortraitType 必须为 0 或 1，正确示例：0（仅证件号）或 1（证件号_名称），当前值：abc"
+      }
+    },
+    {
+      "caseName": "非USER_PORTRAIT规则类型_应留空",
+      "inputData": {
+        "ruleType": "PRICE_LIMIT",
+        "userPortraitType": "1"
+      },
+      "expectedErrors": {
+        "userPortraitType": "userPortraitType 仅用于 USER_PORTRAIT 规则类型，当前 ruleType 为 PRICE_LIMIT，应留空"
+      }
+    },
+    {
+      "caseName": "非USER_PORTRAIT规则类型_空值正确",
+      "inputData": {
+        "ruleType": "PRICE_LIMIT",
+        "userPortraitType": ""
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "非USER_PORTRAIT规则类型_null值正确",
+      "inputData": {
+        "ruleType": "PRICE_LIMIT",
+        "userPortraitType": null
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "USER_PORTRAIT规则类型_带空格的值0",
+      "inputData": {
+        "ruleType": "USER_PORTRAIT",
+        "userPortraitType": "  0  "
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "USER_PORTRAIT规则类型_带空格的值1",
+      "inputData": {
+        "ruleType": "USER_PORTRAIT",
+        "userPortraitType": "  1  "
+      },
+      "expectedErrors": {}
+    }
+  ]
+}
