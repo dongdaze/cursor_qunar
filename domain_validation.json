@@ -1,0 +1,105 @@
+{
+  "script": "String validate_domain(Object value, Map data) {\n    def v = value != null ? value.toString().trim() : \"\"\n    if (!v) return null\n    \n    def values = v.split(\",\").collect { it.trim() }.findAll { it }\n    if (values.isEmpty()) return null\n    \n    for (def item in values) {\n        if (item.equalsIgnoreCase(\"ALL\")) continue\n        \n        // 检查是否为完整域名格式（包含点）\n        if (item.contains(\".\")) {\n            // 完整域名格式：至少包含一个点，且点前后都有非空字符\n            def parts = item.split(\"\\\\.\")\n            if (parts.length < 2) {\n                return \"domain 字段格式错误：完整域名至少包含两部分，正确示例：tjf.trade.qunar.com\"\n            }\n            for (def part in parts) {\n                if (!part || part.length() == 0) {\n                    return \"domain 字段格式错误：域名各部分不能为空，正确示例：tjf.trade.qunar.com\"\n                }\n                if (!part.matches(\"^[a-zA-Z0-9-]+$\")) {\n                    return \"domain 字段格式错误：域名只能包含字母、数字和连字符，正确示例：tjf.trade.qunar.com\"\n                }\n            }\n        } else {\n            // 域名前缀格式：只能包含字母、数字和连字符\n            if (!item.matches(\"^[a-zA-Z0-9-]+$\")) {\n                return \"domain 字段格式错误：域名前缀只能包含字母、数字和连字符，正确示例：tjf 或 ppg\"\n            }\n        }\n    }\n    \n    return null\n}\n\nMap validate(Map data) {\n    def errors = [:]\n    def e = validate_domain(data.domain, data)\n    if (e) errors.domain = e\n    return errors\n}",
+  "testCases": [
+    {
+      "caseName": "空值或null应通过（非必填，默认ALL）",
+      "inputData": { "domain": null },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "空字符串应通过",
+      "inputData": { "domain": "" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ALL值应通过（不区分大小写）",
+      "inputData": { "domain": "ALL" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "all小写应通过",
+      "inputData": { "domain": "all" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "单个完整域名应通过",
+      "inputData": { "domain": "tjf.trade.qunar.com" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "单个域名前缀应通过",
+      "inputData": { "domain": "tjf" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "多个完整域名用逗号分隔应通过",
+      "inputData": { "domain": "tjf.trade.qunar.com, ppg.trade.qunar.com" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "多个域名前缀用逗号分隔应通过",
+      "inputData": { "domain": "tjf, ppg" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "混合完整域名和前缀应通过",
+      "inputData": { "domain": "tjf.trade.qunar.com, ppg" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "包含ALL的混合值应通过",
+      "inputData": { "domain": "tjf, ALL, ppg.trade.qunar.com" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "域名包含特殊字符应失败",
+      "inputData": { "domain": "tjf@trade.qunar.com" },
+      "expectedErrors": { "domain": "domain 字段格式错误：域名只能包含字母、数字和连字符，正确示例：tjf.trade.qunar.com" }
+    },
+    {
+      "caseName": "域名前缀包含特殊字符应失败",
+      "inputData": { "domain": "tjf@123" },
+      "expectedErrors": { "domain": "domain 字段格式错误：域名前缀只能包含字母、数字和连字符，正确示例：tjf 或 ppg" }
+    },
+    {
+      "caseName": "域名以点开头应失败",
+      "inputData": { "domain": ".trade.qunar.com" },
+      "expectedErrors": { "domain": "domain 字段格式错误：域名各部分不能为空，正确示例：tjf.trade.qunar.com" }
+    },
+    {
+      "caseName": "域名以点结尾应失败",
+      "inputData": { "domain": "tjf.trade.qunar." },
+      "expectedErrors": { "domain": "domain 字段格式错误：域名各部分不能为空，正确示例：tjf.trade.qunar.com" }
+    },
+    {
+      "caseName": "连续多个点应失败",
+      "inputData": { "domain": "tjf..trade.qunar.com" },
+      "expectedErrors": { "domain": "domain 字段格式错误：域名各部分不能为空，正确示例：tjf.trade.qunar.com" }
+    },
+    {
+      "caseName": "单个点应失败",
+      "inputData": { "domain": "." },
+      "expectedErrors": { "domain": "domain 字段格式错误：完整域名至少包含两部分，正确示例：tjf.trade.qunar.com" }
+    },
+    {
+      "caseName": "多个值中有一个无效应失败",
+      "inputData": { "domain": "tjf, invalid@domain, ppg" },
+      "expectedErrors": { "domain": "domain 字段格式错误：域名只能包含字母、数字和连字符，正确示例：tjf.trade.qunar.com" }
+    },
+    {
+      "caseName": "包含连字符的域名应通过",
+      "inputData": { "domain": "tjf-test.trade.qunar.com" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "包含数字的域名前缀应通过",
+      "inputData": { "domain": "tjf123" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "带空格的多个值应正确处理",
+      "inputData": { "domain": " tjf , ppg , ALL " },
+      "expectedErrors": {}
+    }
+  ]
+}
