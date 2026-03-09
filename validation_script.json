@@ -1,0 +1,85 @@
+{
+  "script": "String validate_limitConfig(Object value, Map data) {\n    def v = value != null ? value.toString().trim() : \"\"\n    if (!v) return null\n    \n    // 检查是否包含中文字符\n    if (v =~ /[\\u4e00-\\u9fa5]/) {\n        return \"格式要求：不能使用中文，正确示例：5、3-7、1-3,5-7\"\n    }\n    \n    // 按逗号分割多个范围\n    def ranges = v.split(\",\")\n    \n    for (def range : ranges) {\n        range = range.trim()\n        if (!range) {\n            return \"格式要求：范围不能为空，正确示例：5、3-7、1-3,5-7\"\n        }\n        \n        if (range.contains(\"-\")) {\n            // 范围格式：最小值-最大值\n            def parts = range.split(\"-\", 2)\n            if (parts.length != 2) {\n                return \"格式要求：范围格式错误，正确示例：3-7\"\n            }\n            \n            def minStr = parts[0].trim()\n            def maxStr = parts[1].trim()\n            \n            if (!minStr || !maxStr) {\n                return \"格式要求：数字不完整，正确示例：3-7\"\n            }\n            \n            try {\n                def min = Integer.parseInt(minStr)\n                def max = Integer.parseInt(maxStr)\n                \n                if (min < 1) {\n                    return \"格式要求：最小值必须大于等于1，正确示例：3-7\"\n                }\n                \n                if (min > max) {\n                    return \"格式要求：最小值不能大于最大值，正确示例：3-7\"\n                }\n            } catch (NumberFormatException e) {\n                return \"格式要求：必须为数字，正确示例：3-7\"\n            }\n        } else {\n            // 单个数字格式：表示 1-N\n            try {\n                def num = Integer.parseInt(range)\n                if (num < 1) {\n                    return \"格式要求：数字必须大于等于1，正确示例：5\"\n                }\n            } catch (NumberFormatException e) {\n                return \"格式要求：必须为数字，正确示例：5\"\n            }\n        }\n    }\n    \n    return null\n}\n\nMap validate(Map data) {\n    def errors = [:]\n    def e = validate_limitConfig(data.limitConfig, data)\n    if (e) errors.limitConfig = e\n    return errors\n}",
+  "testCases": [
+    {
+      "caseName": "单个数字-正常",
+      "inputData": { "limitConfig": "5" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "单个范围-正常",
+      "inputData": { "limitConfig": "3-7" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "多个范围-正常",
+      "inputData": { "limitConfig": "1-3,5-7" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "混合格式-正常",
+      "inputData": { "limitConfig": "2,4-6" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "空值-通过",
+      "inputData": { "limitConfig": null },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "空字符串-通过",
+      "inputData": { "limitConfig": "" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "包含中文-错误",
+      "inputData": { "limitConfig": "10到20" },
+      "expectedErrors": { "limitConfig": "格式要求：不能使用中文，正确示例：5、3-7、1-3,5-7" }
+    },
+    {
+      "caseName": "数字不完整-错误",
+      "inputData": { "limitConfig": "10-" },
+      "expectedErrors": { "limitConfig": "格式要求：数字不完整，正确示例：3-7" }
+    },
+    {
+      "caseName": "最小值大于最大值-错误",
+      "inputData": { "limitConfig": "10-5" },
+      "expectedErrors": { "limitConfig": "格式要求：最小值不能大于最大值，正确示例：3-7" }
+    },
+    {
+      "caseName": "非数字字符-错误",
+      "inputData": { "limitConfig": "abc" },
+      "expectedErrors": { "limitConfig": "格式要求：必须为数字，正确示例：5" }
+    },
+    {
+      "caseName": "范围包含非数字-错误",
+      "inputData": { "limitConfig": "a-5" },
+      "expectedErrors": { "limitConfig": "格式要求：必须为数字，正确示例：3-7" }
+    },
+    {
+      "caseName": "逗号后为空-错误",
+      "inputData": { "limitConfig": "5," },
+      "expectedErrors": { "limitConfig": "格式要求：范围不能为空，正确示例：5、3-7、1-3,5-7" }
+    },
+    {
+      "caseName": "多个逗号分隔-正常",
+      "inputData": { "limitConfig": "1-2,3-5,7-10" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "最小值小于1-错误",
+      "inputData": { "limitConfig": "0-5" },
+      "expectedErrors": { "limitConfig": "格式要求：最小值必须大于等于1，正确示例：3-7" }
+    },
+    {
+      "caseName": "单个数字为0-错误",
+      "inputData": { "limitConfig": "0" },
+      "expectedErrors": { "limitConfig": "格式要求：数字必须大于等于1，正确示例：5" }
+    },
+    {
+      "caseName": "带空格-正常",
+      "inputData": { "limitConfig": " 1-3 , 5-7 " },
+      "expectedErrors": {}
+    }
+  ]
+}
