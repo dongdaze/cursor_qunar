@@ -1,0 +1,315 @@
+{
+  "script": "String validate_limitConfig(Object value, Map data) {\n    def v = value != null ? value.toString().trim() : \"\"\n    def ruleType = data.ruleType != null ? data.ruleType.toString().trim() : \"\"\n    \n    if (!ruleType) {\n        return \"ruleType 不能为空\"\n    }\n    \n    def ruleTypeInt = null\n    try {\n        ruleTypeInt = Integer.parseInt(ruleType)\n    } catch (Exception e) {\n        return \"ruleType 格式错误，必须为数字\"\n    }\n    \n    // ruleType = 2: 乘机人数限制（数字范围，支持多值）\n    if (ruleTypeInt == 2) {\n        if (!v) return \"limitConfig 不能为空\"\n        def ranges = v.split(\",\")\n        for (def range : ranges) {\n            range = range.trim()\n            if (!range) return \"格式错误：存在空的范围值\"\n            if (range.contains(\"-\")) {\n                def parts = range.split(\"-\")\n                if (parts.length != 2) return \"格式错误：范围格式应为 数字-数字，正确示例：3-7\"\n                def min = parts[0].trim()\n                def max = parts[1].trim()\n                if (!min.matches(\"\\\\d+\") || !max.matches(\"\\\\d+\")) return \"格式错误：范围值必须为数字，正确示例：3-7\"\n                if (Integer.parseInt(min) > Integer.parseInt(max)) return \"格式错误：最小值不能大于最大值，正确示例：3-7\"\n            } else {\n                if (!range.matches(\"\\\\d+\")) return \"格式错误：单个数字必须为整数，正确示例：5\"\n            }\n        }\n        return null\n    }\n    \n    // ruleType = 5: 证件限制（逗号分隔，支持多值）\n    if (ruleTypeInt == 5) {\n        if (!v) return \"limitConfig 不能为空\"\n        def validTypes = [\"NI\", \"PP\", \"OT\", \"HX\", \"TB\", \"GA\"]\n        def types = v.split(\",\")\n        for (def type : types) {\n            type = type.trim()\n            if (!type) return \"格式错误：存在空的证件类型\"\n            if (type.contains(\"，\")) return \"格式错误：不能使用中文逗号，应使用英文逗号，正确示例：NI,PP,OT\"\n            if (!validTypes.contains(type)) return \"格式错误：证件类型必须为 NI、PP、OT、HX、TB、GA 之一，正确示例：NI,PP,OT\"\n        }\n        return null\n    }\n    \n    // ruleType = 6: 年龄限制（数字范围，支持多值）\n    if (ruleTypeInt == 6) {\n        if (!v) return \"limitConfig 不能为空\"\n        def ranges = v.split(\",\")\n        for (def range : ranges) {\n            range = range.trim()\n            if (!range) return \"格式错误：存在空的范围值\"\n            if (!range.contains(\"-\")) return \"格式错误：年龄范围必须使用 - 连接，正确示例：18-65\"\n            def parts = range.split(\"-\")\n            if (parts.length != 2) return \"格式错误：范围格式应为 数字-数字，正确示例：18-65\"\n            def min = parts[0].trim()\n            def max = parts[1].trim()\n            if (!min.matches(\"\\\\d+\") || !max.matches(\"\\\\d+\")) return \"格式错误：范围值必须为数字，不能使用中文，正确示例：18-65\"\n            if (Integer.parseInt(min) > Integer.parseInt(max)) return \"格式错误：最小值不能大于最大值，正确示例：18-65\"\n        }\n        return null\n    }\n    \n    // ruleType = 11: 身份证省份限制（逗号分隔或黑名单格式，支持多值）\n    if (ruleTypeInt == 11) {\n        if (!v) return \"limitConfig 不能为空\"\n        def validProvinces = [\"11\", \"12\", \"13\", \"14\", \"15\", \"21\", \"22\", \"23\", \"31\", \"32\", \"33\", \"34\", \"35\", \"36\", \"37\", \"41\", \"42\", \"43\", \"44\", \"45\", \"46\", \"50\", \"51\", \"52\", \"53\", \"54\", \"61\", \"62\", \"63\", \"64\", \"65\"]\n        if (v.startsWith(\"ALL!:\")) {\n            def provinces = v.substring(5).split(\",\")\n            for (def prov : provinces) {\n                prov = prov.trim()\n                if (!prov) return \"格式错误：存在空的省份码\"\n                if (prov.contains(\"，\")) return \"格式错误：不能使用中文逗号，应使用英文逗号，正确示例：ALL!:11,12\"\n                if (!validProvinces.contains(prov)) return \"格式错误：省份码无效，正确示例：ALL!:11,12\"\n            }\n        } else {\n            def provinces = v.split(\",\")\n            for (def prov : provinces) {\n                prov = prov.trim()\n                if (!prov) return \"格式错误：存在空的省份码\"\n                if (prov.contains(\"，\")) return \"格式错误：不能使用中文逗号，应使用英文逗号，正确示例：11,12,31\"\n                if (!validProvinces.contains(prov)) return \"格式错误：省份码无效，正确示例：11,12,31\"\n            }\n        }\n        return null\n    }\n    \n    // ruleType = 12: 性别限制（单个字母，不支持多值）\n    if (ruleTypeInt == 12) {\n        if (!v) return \"limitConfig 不能为空\"\n        if (v.contains(\",\")) return \"格式错误：不支持多值配置，只能填写单个字母 M 或 F\"\n        if (v != \"M\" && v != \"F\") return \"格式错误：性别只能填写 M（男）或 F（女）\"\n        return null\n    }\n    \n    // ruleType = 13: 至少一人是身份证限制（开关类型）\n    if (ruleTypeInt == 13) {\n        // 可以为空或任意非空字符串\n        return null\n    }\n    \n    // ruleType = 14: 乘机人必须都是成人限制（任意非空字符串）\n    if (ruleTypeInt == 14) {\n        // 可以为空或任意非空字符串\n        return null\n    }\n    \n    // ruleType = 15: 儿童最大数量限制（数字范围，不支持多值）\n    if (ruleTypeInt == 15) {\n        if (!v) return \"limitConfig 不能为空\"\n        if (v.contains(\",\")) return \"格式错误：不支持多值配置，只能填写单个数字或单个范围，正确示例：2 或 1-3\"\n        if (v.contains(\"-\")) {\n            def parts = v.split(\"-\")\n            if (parts.length != 2) return \"格式错误：范围格式应为 数字-数字，正确示例：1-3\"\n            def min = parts[0].trim()\n            def max = parts[1].trim()\n            if (!min.matches(\"\\\\d+\") || !max.matches(\"\\\\d+\")) return \"格式错误：范围值必须为数字，正确示例：1-3\"\n            if (Integer.parseInt(min) > Integer.parseInt(max)) return \"格式错误：最小值不能大于最大值，正确示例：1-3\"\n        } else {\n            if (!v.matches(\"\\\\d+\")) return \"格式错误：必须为数字，正确示例：2\"\n        }\n        return null\n    }\n    \n    // ruleType = 16: 成人儿童比例限制（单个数字，不支持多值）\n    if (ruleTypeInt == 16) {\n        if (!v) return \"limitConfig 不能为空\"\n        if (v.contains(\",\")) return \"格式错误：不支持多值配置，只能填写单个数字，正确示例：1 或 2\"\n        if (v.contains(\"-\")) return \"格式错误：不能使用范围格式，只能填写单个数字，正确示例：1\"\n        if (!v.matches(\"\\\\d+\")) return \"格式错误：必须为数字，正确示例：1\"\n        return null\n    }\n    \n    // ruleType = 17: 至少一人满足年龄限制（数字范围，支持多值）\n    if (ruleTypeInt == 17) {\n        if (!v) return \"limitConfig 不能为空\"\n        def ranges = v.split(\",\")\n        for (def range : ranges) {\n            range = range.trim()\n            if (!range) return \"格式错误：存在空的范围值\"\n            if (!range.contains(\"-\")) return \"格式错误：年龄范围必须使用 - 连接，正确示例：18-25\"\n            def parts = range.split(\"-\")\n            if (parts.length != 2) return \"格式错误：范围格式应为 数字-数字，正确示例：18-25\"\n            def min = parts[0].trim()\n            def max = parts[1].trim()\n            if (!min.matches(\"\\\\d+\") || !max.matches(\"\\\\d+\")) return \"格式错误：范围值必须为数字，不能使用中文，正确示例：18-25\"\n            if (Integer.parseInt(min) > Integer.parseInt(max)) return \"格式错误：最小值不能大于最大值，正确示例：18-25\"\n        }\n        return null\n    }\n    \n    // ruleType = 18-20: 学生票相关限制（任意非空字符串）\n    if (ruleTypeInt == 18 || ruleTypeInt == 19 || ruleTypeInt == 20) {\n        // 可以为空或任意非空字符串\n        return null\n    }\n    \n    // ruleType = 21: 用户画像限制（标签名或标签名:类型，不支持多值）\n    if (ruleTypeInt == 21) {\n        if (!v) return \"limitConfig 不能为空\"\n        if (v.contains(\",\")) return \"格式错误：不支持多值配置，只能配置单个标签名，正确示例：business_cardno_passengername_qunar_dkh 或 tag:1\"\n        if (v.contains(\":\")) {\n            def parts = v.split(\":\")\n            if (parts.length != 2) return \"格式错误：标签格式应为 标签名:类型，类型只能为 0 或 1，正确示例：tag:1\"\n            def tagName = parts[0].trim()\n            def type = parts[1].trim()\n            if (!tagName) return \"格式错误：标签名不能为空\"\n            if (type != \"0\" && type != \"1\") return \"格式错误：类型只能为 0（白名单）或 1（黑名单），正确示例：tag:1\"\n        }\n        return null\n    }\n    \n    // ruleType = 22-23: 非实名认证限制、非航司会员限制（单个字符串）\n    if (ruleTypeInt == 22 || ruleTypeInt == 23) {\n        if (!v) return \"limitConfig 不能为空\"\n        return null\n    }\n    \n    // ruleType = 24: 返程优惠券限制（单个字符串）\n    if (ruleTypeInt == 24) {\n        if (!v) return \"limitConfig 不能为空\"\n        return null\n    }\n    \n    // ruleType = 38: 至少一人满足性别年龄限制（逗号分隔两字段，不支持多值）\n    if (ruleTypeInt == 38) {\n        if (!v) return \"limitConfig 不能为空\"\n        def parts = v.split(\",\")\n        if (parts.length != 2) return \"格式错误：必须包含两个字段（性别和年龄），使用逗号分隔，正确示例：M,18 或 F,20\"\n        def gender = parts[0].trim()\n        def age = parts[1].trim()\n        if (gender != \"M\" && gender != \"F\") return \"格式错误：性别只能填写 M（男）或 F（女），正确示例：M,18\"\n        if (!age.matches(\"\\\\d+\")) return \"格式错误：年龄必须为数字，正确示例：M,18\"\n        return null\n    }\n    \n    // ruleType = 39: 乘机人手机号校验（枚举值）\n    if (ruleTypeInt == 39) {\n        if (!v) return \"limitConfig 不能为空\"\n        def validValues = [\"PASSENGER_MOBILE_REQUIRED\", \"PASSENGER_MULTI_DIFFERENT_ALL_MOBILE_REQUIRED\"]\n        if (!validValues.contains(v)) return \"格式错误：必须为有效的枚举值，正确示例：PASSENGER_MOBILE_REQUIRED 或 PASSENGER_MULTI_DIFFERENT_ALL_MOBILE_REQUIRED\"\n        return null\n    }\n    \n    // ruleType = 41: 深航新客代金券校验（逗号分隔，支持多值）\n    if (ruleTypeInt == 41) {\n        if (!v) return \"limitConfig 不能为空\"\n        def codes = v.split(\",\")\n        for (def code : codes) {\n            code = code.trim()\n            if (!code) return \"格式错误：存在空的推广码\"\n            if (code.contains(\"，\")) return \"格式错误：不能使用中文逗号，应使用英文逗号，正确示例：promotion1,promotion2\"\n        }\n        return null\n    }\n    \n    // ruleType = 42: 成人数量限制（数字范围，不支持多值）\n    if (ruleTypeInt == 42) {\n        if (!v) return \"limitConfig 不能为空\"\n        if (v.contains(\",\")) return \"格式错误：不支持多值配置，只能填写单个数字或单个范围，正确示例：1 或 1-3\"\n        if (v.contains(\"-\")) {\n            def parts = v.split(\"-\")\n            if (parts.length != 2) return \"格式错误：范围格式应为 数字-数字，正确示例：1-3\"\n            def min = parts[0].trim()\n            def max = parts[1].trim()\n            if (!min.matches(\"\\\\d+\") || !max.matches(\"\\\\d+\")) return \"格式错误：范围值必须为数字，正确示例：1-3\"\n            if (Integer.parseInt(min) > Integer.parseInt(max)) return \"格式错误：最小值不能大于最大值，正确示例：1-3\"\n        } else {\n            if (!v.matches(\"\\\\d+\")) return \"格式错误：必须为数字，正确示例：1\"\n        }\n        return null\n    }\n    \n    // ruleType = 43: 新生校验（单个字符串）\n    if (ruleTypeInt == 43) {\n        if (!v) return \"limitConfig 不能为空\"\n        return null\n    }\n    \n    // ruleType = 53: 学生身份实时校验限制（单个字符串，不能是1）\n    if (ruleTypeInt == 53) {\n        if (!v) return \"limitConfig 不能为空\"\n        if (v == \"1\") return \"格式错误：不能配置 1，必须填写具体的用户标签名，正确示例：rt_business_cardno_xuesheng\"\n        return null\n    }\n    \n    // ruleType = 55: 证件类型性别年龄限制（分号分隔多字段，支持多值）\n    if (ruleTypeInt == 55) {\n        if (!v) return \"limitConfig 不能为空\"\n        def parts = v.split(\";\")\n        if (parts.length < 2) return \"格式错误：必须包含证件类型和至少一个性别年龄配置，使用分号分隔，正确示例：NI;F,55-110;M,60-110\"\n        def docType = parts[0].trim()\n        def validDocTypes = [\"NI\", \"PP\", \"OT\", \"HX\", \"TB\", \"GA\"]\n        if (!validDocTypes.contains(docType)) return \"格式错误：证件类型必须为 NI、PP、OT、HX、TB、GA 之一，正确示例：NI;F,55-110\"\n        for (def i = 1; i < parts.length; i++) {\n            def genderAge = parts[i].trim()\n            if (!genderAge) return \"格式错误：存在空的性别年龄配置\"\n            def gaParts = genderAge.split(\",\")\n            if (gaParts.length != 2) return \"格式错误：性别年龄格式应为 性别,年龄范围，正确示例：F,55-110\"\n            def gender = gaParts[0].trim()\n            def ageRange = gaParts[1].trim()\n            if (gender != \"M\" && gender != \"F\") return \"格式错误：性别只能填写 M（男）或 F（女），正确示例：F,55-110\"\n            if (!ageRange.contains(\"-\")) return \"格式错误：年龄范围必须使用 - 连接，正确示例：55-110\"\n            def ageParts = ageRange.split(\"-\")\n            if (ageParts.length != 2) return \"格式错误：年龄范围格式应为 数字-数字，正确示例：55-110\"\n            def minAge = ageParts[0].trim()\n            def maxAge = ageParts[1].trim()\n            if (!minAge.matches(\"\\\\d+\") || !maxAge.matches(\"\\\\d+\")) return \"格式错误：年龄范围值必须为数字，正确示例：55-110\"\n            if (Integer.parseInt(minAge) > Integer.parseInt(maxAge)) return \"格式错误：年龄最小值不能大于最大值，正确示例：55-110\"\n        }\n        return null\n    }\n    \n    // ruleType = 56-57: 乘机人必须包含实名认证用户限制、山东航优惠券限制（单个字符串）\n    if (ruleTypeInt == 56 || ruleTypeInt == 57) {\n        if (!v) return \"limitConfig 不能为空\"\n        return null\n    }\n    \n    // ruleType = 58: 学生票购买限制（任意非空字符串）\n    if (ruleTypeInt == 58) {\n        // 可以为空或任意非空字符串\n        return null\n    }\n    \n    // ruleType = 59: 根据用户画像校验手机号（单个字符串）\n    if (ruleTypeInt == 59) {\n        if (!v) return \"limitConfig 不能为空\"\n        return null\n    }\n    \n    // ruleType = 63-67: 各种限制（任意非空字符串）\n    if (ruleTypeInt == 63 || ruleTypeInt == 64 || ruleTypeInt == 65 || ruleTypeInt == 66 || ruleTypeInt == 67) {\n        // 可以为空或任意非空字符串\n        return null\n    }\n    \n    // ruleType = 68: 配置的所有年龄段都要满足（数字范围，支持多值）\n    if (ruleTypeInt == 68) {\n        if (!v) return \"limitConfig 不能为空\"\n        def ranges = v.split(\",\")\n        for (def range : ranges) {\n            range = range.trim()\n            if (!range) return \"格式错误：存在空的范围值\"\n            if (!range.contains(\"-\")) return \"格式错误：年龄范围必须使用 - 连接，正确示例：18-25\"\n            def parts = range.split(\"-\")\n            if (parts.length != 2) return \"格式错误：范围格式应为 数字-数字，正确示例：18-25\"\n            def min = parts[0].trim()\n            def max = parts[1].trim()\n            if (!min.matches(\"\\\\d+\") || !max.matches(\"\\\\d+\")) return \"格式错误：范围值必须为数字，不能使用中文，正确示例：18-25\"\n            if (Integer.parseInt(min) > Integer.parseInt(max)) return \"格式错误：最小值不能大于最大值，正确示例：18-25\"\n        }\n        return null\n    }\n    \n    // ruleType = 70: 呼和浩特首飞限制（单个字符串）\n    if (ruleTypeInt == 70) {\n        if (!v) return \"limitConfig 不能为空\"\n        return null\n    }\n    \n    // ruleType = 71: 返程特惠限制（任意非空字符串）\n    if (ruleTypeInt == 71) {\n        // 可以为空或任意非空字符串\n        return null\n    }\n    \n    // 未知的 ruleType\n    return \"不支持的 ruleType: \" + ruleType\n}\n\nMap validate(Map data) {\n    def errors = [:]\n    \n    // 校验 ruleType\n    def ruleType = data.ruleType != null ? data.ruleType.toString().trim() : \"\"\n    if (!ruleType) {\n        errors.ruleType = \"ruleType 不能为空\"\n    } else {\n        try {\n            Integer.parseInt(ruleType)\n        } catch (Exception e) {\n            errors.ruleType = \"ruleType 格式错误，必须为数字\"\n        }\n    }\n    \n    // 校验 limitConfig\n    def e = validate_limitConfig(data.limitConfig, data)\n    if (e) errors.limitConfig = e\n    \n    return errors\n}",
+  "testCases": [
+    {
+      "caseName": "ruleType=2 正确配置：单个数字",
+      "inputData": { "ruleType": "2", "limitConfig": "5" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=2 正确配置：单个范围",
+      "inputData": { "ruleType": "2", "limitConfig": "3-7" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=2 正确配置：多个范围",
+      "inputData": { "ruleType": "2", "limitConfig": "1-3,5-7" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=2 错误配置：最小值大于最大值",
+      "inputData": { "ruleType": "2", "limitConfig": "10-5" },
+      "expectedErrors": { "limitConfig": "格式错误：最小值不能大于最大值，正确示例：3-7" }
+    },
+    {
+      "caseName": "ruleType=5 正确配置：多个证件类型",
+      "inputData": { "ruleType": "5", "limitConfig": "NI,PP,OT" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=5 错误配置：使用中文逗号",
+      "inputData": { "ruleType": "5", "limitConfig": "NI，PP" },
+      "expectedErrors": { "limitConfig": "格式错误：不能使用中文逗号，应使用英文逗号，正确示例：NI,PP,OT" }
+    },
+    {
+      "caseName": "ruleType=5 错误配置：无效证件类型",
+      "inputData": { "ruleType": "5", "limitConfig": "XX" },
+      "expectedErrors": { "limitConfig": "格式错误：证件类型必须为 NI、PP、OT、HX、TB、GA 之一，正确示例：NI,PP,OT" }
+    },
+    {
+      "caseName": "ruleType=6 正确配置：单个年龄范围",
+      "inputData": { "ruleType": "6", "limitConfig": "18-65" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=6 正确配置：多个年龄范围",
+      "inputData": { "ruleType": "6", "limitConfig": "18-24,55-110" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=6 错误配置：缺少横线",
+      "inputData": { "ruleType": "6", "limitConfig": "18,65" },
+      "expectedErrors": { "limitConfig": "格式错误：年龄范围必须使用 - 连接，正确示例：18-65" }
+    },
+    {
+      "caseName": "ruleType=11 正确配置：白名单格式",
+      "inputData": { "ruleType": "11", "limitConfig": "11,12,31" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=11 正确配置：黑名单格式",
+      "inputData": { "ruleType": "11", "limitConfig": "ALL!:11,12" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=11 错误配置：无效省份码",
+      "inputData": { "ruleType": "11", "limitConfig": "99" },
+      "expectedErrors": { "limitConfig": "格式错误：省份码无效，正确示例：11,12,31" }
+    },
+    {
+      "caseName": "ruleType=12 正确配置：男性",
+      "inputData": { "ruleType": "12", "limitConfig": "M" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=12 正确配置：女性",
+      "inputData": { "ruleType": "12", "limitConfig": "F" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=12 错误配置：多值",
+      "inputData": { "ruleType": "12", "limitConfig": "M,F" },
+      "expectedErrors": { "limitConfig": "格式错误：不支持多值配置，只能填写单个字母 M 或 F" }
+    },
+    {
+      "caseName": "ruleType=12 错误配置：无效值",
+      "inputData": { "ruleType": "12", "limitConfig": "X" },
+      "expectedErrors": { "limitConfig": "格式错误：性别只能填写 M（男）或 F（女）" }
+    },
+    {
+      "caseName": "ruleType=15 正确配置：单个数字",
+      "inputData": { "ruleType": "15", "limitConfig": "2" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=15 正确配置：单个范围",
+      "inputData": { "ruleType": "15", "limitConfig": "1-3" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=15 错误配置：多值",
+      "inputData": { "ruleType": "15", "limitConfig": "1-3,5-7" },
+      "expectedErrors": { "limitConfig": "格式错误：不支持多值配置，只能填写单个数字或单个范围，正确示例：2 或 1-3" }
+    },
+    {
+      "caseName": "ruleType=16 正确配置：单个数字",
+      "inputData": { "ruleType": "16", "limitConfig": "1" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=16 错误配置：多值",
+      "inputData": { "ruleType": "16", "limitConfig": "1,2" },
+      "expectedErrors": { "limitConfig": "格式错误：不支持多值配置，只能填写单个数字，正确示例：1 或 2" }
+    },
+    {
+      "caseName": "ruleType=16 错误配置：范围格式",
+      "inputData": { "ruleType": "16", "limitConfig": "1-3" },
+      "expectedErrors": { "limitConfig": "格式错误：不能使用范围格式，只能填写单个数字，正确示例：1" }
+    },
+    {
+      "caseName": "ruleType=17 正确配置：单个年龄范围",
+      "inputData": { "ruleType": "17", "limitConfig": "18-25" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=17 正确配置：多个年龄范围",
+      "inputData": { "ruleType": "17", "limitConfig": "18-25,55-110" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=21 正确配置：白名单标签",
+      "inputData": { "ruleType": "21", "limitConfig": "business_cardno_passengername_qunar_dkh" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=21 正确配置：黑名单标签",
+      "inputData": { "ruleType": "21", "limitConfig": "tag:1" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=21 错误配置：多值",
+      "inputData": { "ruleType": "21", "limitConfig": "tag1:1,tag2:1" },
+      "expectedErrors": { "limitConfig": "格式错误：不支持多值配置，只能配置单个标签名，正确示例：business_cardno_passengername_qunar_dkh 或 tag:1" }
+    },
+    {
+      "caseName": "ruleType=21 错误配置：无效类型",
+      "inputData": { "ruleType": "21", "limitConfig": "tag:2" },
+      "expectedErrors": { "limitConfig": "格式错误：类型只能为 0（白名单）或 1（黑名单），正确示例：tag:1" }
+    },
+    {
+      "caseName": "ruleType=38 正确配置：男性年龄限制",
+      "inputData": { "ruleType": "38", "limitConfig": "M,18" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=38 正确配置：女性年龄限制",
+      "inputData": { "ruleType": "38", "limitConfig": "F,20" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=38 错误配置：字段数量不对",
+      "inputData": { "ruleType": "38", "limitConfig": "M" },
+      "expectedErrors": { "limitConfig": "格式错误：必须包含两个字段（性别和年龄），使用逗号分隔，正确示例：M,18 或 F,20" }
+    },
+    {
+      "caseName": "ruleType=38 错误配置：无效性别",
+      "inputData": { "ruleType": "38", "limitConfig": "X,18" },
+      "expectedErrors": { "limitConfig": "格式错误：性别只能填写 M（男）或 F（女），正确示例：M,18" }
+    },
+    {
+      "caseName": "ruleType=39 正确配置：手机号必填",
+      "inputData": { "ruleType": "39", "limitConfig": "PASSENGER_MOBILE_REQUIRED" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=39 正确配置：所有手机号必填且不同",
+      "inputData": { "ruleType": "39", "limitConfig": "PASSENGER_MULTI_DIFFERENT_ALL_MOBILE_REQUIRED" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=39 错误配置：无效枚举值",
+      "inputData": { "ruleType": "39", "limitConfig": "INVALID_VALUE" },
+      "expectedErrors": { "limitConfig": "格式错误：必须为有效的枚举值，正确示例：PASSENGER_MOBILE_REQUIRED 或 PASSENGER_MULTI_DIFFERENT_ALL_MOBILE_REQUIRED" }
+    },
+    {
+      "caseName": "ruleType=41 正确配置：单个推广码",
+      "inputData": { "ruleType": "41", "limitConfig": "promotion1" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=41 正确配置：多个推广码",
+      "inputData": { "ruleType": "41", "limitConfig": "promotion1,promotion2" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=42 正确配置：单个数字",
+      "inputData": { "ruleType": "42", "limitConfig": "1" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=42 正确配置：单个范围",
+      "inputData": { "ruleType": "42", "limitConfig": "1-3" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=42 错误配置：多值",
+      "inputData": { "ruleType": "42", "limitConfig": "1-3,5-7" },
+      "expectedErrors": { "limitConfig": "格式错误：不支持多值配置，只能填写单个数字或单个范围，正确示例：1 或 1-3" }
+    },
+    {
+      "caseName": "ruleType=53 正确配置：标签名",
+      "inputData": { "ruleType": "53", "limitConfig": "rt_business_cardno_xuesheng" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=53 错误配置：不能是1",
+      "inputData": { "ruleType": "53", "limitConfig": "1" },
+      "expectedErrors": { "limitConfig": "格式错误：不能配置 1，必须填写具体的用户标签名，正确示例：rt_business_cardno_xuesheng" }
+    },
+    {
+      "caseName": "ruleType=55 正确配置：证件类型性别年龄限制",
+      "inputData": { "ruleType": "55", "limitConfig": "NI;F,55-110;M,60-110" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=55 正确配置：护照类型",
+      "inputData": { "ruleType": "55", "limitConfig": "PP;F,18-65;M,18-65" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=55 错误配置：缺少性别年龄配置",
+      "inputData": { "ruleType": "55", "limitConfig": "NI" },
+      "expectedErrors": { "limitConfig": "格式错误：必须包含证件类型和至少一个性别年龄配置，使用分号分隔，正确示例：NI;F,55-110;M,60-110" }
+    },
+    {
+      "caseName": "ruleType=55 错误配置：无效证件类型",
+      "inputData": { "ruleType": "55", "limitConfig": "XX;F,55-110" },
+      "expectedErrors": { "limitConfig": "格式错误：证件类型必须为 NI、PP、OT、HX、TB、GA 之一，正确示例：NI;F,55-110" }
+    },
+    {
+      "caseName": "ruleType=68 正确配置：多个年龄段",
+      "inputData": { "ruleType": "68", "limitConfig": "18-25,26-35" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=68 错误配置：缺少横线",
+      "inputData": { "ruleType": "68", "limitConfig": "18,25" },
+      "expectedErrors": { "limitConfig": "格式错误：年龄范围必须使用 - 连接，正确示例：18-25" }
+    },
+    {
+      "caseName": "ruleType为空",
+      "inputData": { "ruleType": "", "limitConfig": "5" },
+      "expectedErrors": { "ruleType": "ruleType 不能为空" }
+    },
+    {
+      "caseName": "ruleType格式错误",
+      "inputData": { "ruleType": "abc", "limitConfig": "5" },
+      "expectedErrors": { "ruleType": "ruleType 格式错误，必须为数字" }
+    },
+    {
+      "caseName": "不支持的ruleType",
+      "inputData": { "ruleType": "999", "limitConfig": "5" },
+      "expectedErrors": { "limitConfig": "不支持的 ruleType: 999" }
+    },
+    {
+      "caseName": "ruleType=13 limitConfig可为空",
+      "inputData": { "ruleType": "13", "limitConfig": "" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=14 limitConfig可为空",
+      "inputData": { "ruleType": "14", "limitConfig": "" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=18 limitConfig可为空",
+      "inputData": { "ruleType": "18", "limitConfig": "" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "ruleType=22 limitConfig不能为空",
+      "inputData": { "ruleType": "22", "limitConfig": "" },
+      "expectedErrors": { "limitConfig": "limitConfig 不能为空" }
+    },
+    {
+      "caseName": "ruleType=24 limitConfig不能为空",
+      "inputData": { "ruleType": "24", "limitConfig": "" },
+      "expectedErrors": { "limitConfig": "limitConfig 不能为空" }
+    },
+    {
+      "caseName": "ruleType=43 limitConfig不能为空",
+      "inputData": { "ruleType": "43", "limitConfig": "" },
+      "expectedErrors": { "limitConfig": "limitConfig 不能为空" }
+    },
+    {
+      "caseName": "ruleType=56 limitConfig不能为空",
+      "inputData": { "ruleType": "56", "limitConfig": "" },
+      "expectedErrors": { "limitConfig": "limitConfig 不能为空" }
+    },
+    {
+      "caseName": "ruleType=57 limitConfig不能为空",
+      "inputData": { "ruleType": "57", "limitConfig": "" },
+      "expectedErrors": { "limitConfig": "limitConfig 不能为空" }
+    },
+    {
+      "caseName": "ruleType=59 limitConfig不能为空",
+      "inputData": { "ruleType": "59", "limitConfig": "" },
+      "expectedErrors": { "limitConfig": "limitConfig 不能为空" }
+    },
+    {
+      "caseName": "ruleType=70 limitConfig不能为空",
+      "inputData": { "ruleType": "70", "limitConfig": "" },
+      "expectedErrors": { "limitConfig": "limitConfig 不能为空" }
+    }
+  ]
+}
