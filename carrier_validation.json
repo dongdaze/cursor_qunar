@@ -1,0 +1,126 @@
+{
+  "script": "// carrier 字段校验脚本\n// 字段含义：航司二字码，支持多个值逗号分隔，不填时默认匹配所有航司\n\nMap validate(Map data) {\n    Map errors = [:]\n    \n    // 字段级校验\n    String carrierError = validate_carrier(data.carrier, data)\n    if (carrierError != null) {\n        errors.carrier = carrierError\n    }\n    \n    // 跨字段校验（如需要）\n    Map crossErrors = validateCrossRules(data)\n    if (crossErrors != null && !crossErrors.isEmpty()) {\n        errors.putAll(crossErrors)\n    }\n    \n    return errors\n}\n\nString validate_carrier(Object value, Map data) {\n    // null / 空字符串归一化\n    def v = value != null ? value.toString().trim() : \"\"\n    \n    // 空值允许（不填时默认匹配所有航司）\n    if (v == \"\") {\n        return null\n    }\n    \n    // 允许使用 ALL 代表全部航司\n    if (v == \"ALL\") {\n        return null\n    }\n    \n    // 按逗号分割多个值\n    String[] parts = v.split(\",\")\n    \n    for (String part : parts) {\n        String trimmedPart = part.trim()\n        \n        // 每个部分不能为空\n        if (trimmedPart == \"\") {\n            return \"格式错误：逗号分隔的航司二字码不能为空，正确示例：CA,MU,CZ 或 ALL\"\n        }\n        \n        // 每个部分必须是2个大写字母（IATA二字码标准）\n        if (!trimmedPart.matches('^[A-Z]{2}$')) {\n            return \"格式错误：航司二字码必须为2个大写字母，正确示例：CA、MU、CZ，多个值用逗号分隔，或使用 ALL 代表全部航司\"\n        }\n    }\n    \n    return null\n}\n\nMap validateCrossRules(Map data) {\n    return [:]\n}\n",
+  "testCases": [
+    {
+      "caseName": "完全合法配置 - 空值（默认匹配所有航司）",
+      "inputData": {
+        "carrier": ""
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "完全合法配置 - 使用 ALL",
+      "inputData": {
+        "carrier": "ALL"
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "完全合法配置 - 单个二字码",
+      "inputData": {
+        "carrier": "CA"
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "完全合法配置 - 多个二字码逗号分隔",
+      "inputData": {
+        "carrier": "CA,MU,CZ"
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "完全合法配置 - 多个二字码带空格（trim后校验）",
+      "inputData": {
+        "carrier": "CA, MU, CZ"
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "格式错误 - 单个值不是2个字母",
+      "inputData": {
+        "carrier": "C"
+      },
+      "expectedErrors": {
+        "carrier": "格式错误：航司二字码必须为2个大写字母，正确示例：CA、MU、CZ，多个值用逗号分隔，或使用 ALL 代表全部航司"
+      }
+    },
+    {
+      "caseName": "格式错误 - 单个值超过2个字母",
+      "inputData": {
+        "carrier": "CAA"
+      },
+      "expectedErrors": {
+        "carrier": "格式错误：航司二字码必须为2个大写字母，正确示例：CA、MU、CZ，多个值用逗号分隔，或使用 ALL 代表全部航司"
+      }
+    },
+    {
+      "caseName": "格式错误 - 包含小写字母",
+      "inputData": {
+        "carrier": "ca"
+      },
+      "expectedErrors": {
+        "carrier": "格式错误：航司二字码必须为2个大写字母，正确示例：CA、MU、CZ，多个值用逗号分隔，或使用 ALL 代表全部航司"
+      }
+    },
+    {
+      "caseName": "格式错误 - 包含数字",
+      "inputData": {
+        "carrier": "C1"
+      },
+      "expectedErrors": {
+        "carrier": "格式错误：航司二字码必须为2个大写字母，正确示例：CA、MU、CZ，多个值用逗号分隔，或使用 ALL 代表全部航司"
+      }
+    },
+    {
+      "caseName": "格式错误 - 多个值中有一个不合法",
+      "inputData": {
+        "carrier": "CA,MU,C"
+      },
+      "expectedErrors": {
+        "carrier": "格式错误：航司二字码必须为2个大写字母，正确示例：CA、MU、CZ，多个值用逗号分隔，或使用 ALL 代表全部航司"
+      }
+    },
+    {
+      "caseName": "格式错误 - 逗号后为空值",
+      "inputData": {
+        "carrier": "CA,"
+      },
+      "expectedErrors": {
+        "carrier": "格式错误：逗号分隔的航司二字码不能为空，正确示例：CA,MU,CZ 或 ALL"
+      }
+    },
+    {
+      "caseName": "格式错误 - 多个连续逗号",
+      "inputData": {
+        "carrier": "CA,,MU"
+      },
+      "expectedErrors": {
+        "carrier": "格式错误：逗号分隔的航司二字码不能为空，正确示例：CA,MU,CZ 或 ALL"
+      }
+    },
+    {
+      "caseName": "格式错误 - 包含特殊字符",
+      "inputData": {
+        "carrier": "C-A"
+      },
+      "expectedErrors": {
+        "carrier": "格式错误：航司二字码必须为2个大写字母，正确示例：CA、MU、CZ，多个值用逗号分隔，或使用 ALL 代表全部航司"
+      }
+    },
+    {
+      "caseName": "边界情况 - null 值",
+      "inputData": {
+        "carrier": null
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "边界情况 - 只有空格",
+      "inputData": {
+        "carrier": "   "
+      },
+      "expectedErrors": {}
+    }
+  ]
+}
