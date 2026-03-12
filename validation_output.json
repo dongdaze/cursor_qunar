@@ -1,0 +1,50 @@
+{
+  "script": "// domain 字段校验脚本\n// 规则：domain 不能为空\n\nString validate_domain(Object value, Map data) {\n    def v = value != null ? value.toString().trim() : ''\n    if (!v) return 'domain 不能为空'\n\n    def parts = v.split(',', -1).collect { it != null ? it.toString().trim() : '' }\n    if (parts.any { it == '' }) {\n        return '格式要求：多个域名用英文逗号分隔且不能出现空值，正确示例：tjf.trade.qunar.com,ppg.trade.qunar.com 或 ALL'\n    }\n\n    if (parts.any { it.equalsIgnoreCase('ALL') }) {\n        if (parts.size() != 1) return '格式要求：ALL 不能与具体域名同时填写，正确示例：ALL'\n        return null\n    }\n\n    def domainRegex = /^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}\$/\n    for (def p : parts) {\n        if (!p.matches(domainRegex)) {\n            return '格式要求：填写完整域名或 ALL，多个值用英文逗号分隔；不支持仅填写前缀。正确示例：tjf.trade.qunar.com 或 ALL'\n        }\n    }\n\n    return null\n}\n\nMap validateCrossRules(Map data) {\n    return [:]\n}\n\nMap validate(Map data) {\n    def row = (data != null) ? data : [:]\n    def errors = [:]\n\n    def e = validate_domain(row.domain, row); if (e) errors.domain = e\n\n    def cross = validateCrossRules(row)\n    if (cross) errors.putAll(cross)\n\n    return errors\n}",
+  "testCases": [
+    {
+      "caseName": "完全合法配置-单个域名",
+      "inputData": { "domain": "tjf.trade.qunar.com" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "完全合法配置-ALL",
+      "inputData": { "domain": "ALL" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "完全合法配置-多个域名",
+      "inputData": { "domain": "tjf.trade.qunar.com,ppg.trade.qunar.com" },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "domain为空-null值",
+      "inputData": { "domain": null },
+      "expectedErrors": { "domain": "domain 不能为空" }
+    },
+    {
+      "caseName": "domain为空-空字符串",
+      "inputData": { "domain": "" },
+      "expectedErrors": { "domain": "domain 不能为空" }
+    },
+    {
+      "caseName": "domain为空-仅空格",
+      "inputData": { "domain": "   " },
+      "expectedErrors": { "domain": "domain 不能为空" }
+    },
+    {
+      "caseName": "格式错误-ALL与域名混填",
+      "inputData": { "domain": "ALL,tjf.trade.qunar.com" },
+      "expectedErrors": { "domain": "格式要求：ALL 不能与具体域名同时填写，正确示例：ALL" }
+    },
+    {
+      "caseName": "格式错误-域名格式不正确",
+      "inputData": { "domain": "invalid-domain" },
+      "expectedErrors": { "domain": "格式要求：填写完整域名或 ALL，多个值用英文逗号分隔；不支持仅填写前缀。正确示例：tjf.trade.qunar.com 或 ALL" }
+    },
+    {
+      "caseName": "格式错误-多个域名中有空值",
+      "inputData": { "domain": "tjf.trade.qunar.com,," },
+      "expectedErrors": { "domain": "格式要求：多个域名用英文逗号分隔且不能出现空值，正确示例：tjf.trade.qunar.com,ppg.trade.qunar.com 或 ALL" }
+    }
+  ]
+}
