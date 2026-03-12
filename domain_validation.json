@@ -1,0 +1,149 @@
+{
+  "script": "// domain字段校验脚本\n// 字段：domain - 代理商域名，支持多值逗号分隔，可选字段\n\n// 校验domain字段\nString validate_domain(Object value, Map data) {\n    // null或空字符串归一化\n    def v = value != null ? value.toString().trim() : \"\"\n    \n    // 空值合法（不填时默认匹配所有代理商）\n    if (v == \"\") {\n        return null\n    }\n    \n    // 特殊值ALL合法\n    if (v == \"ALL\") {\n        return null\n    }\n    \n    // 分割多个值（逗号分隔）\n    def parts = v.split(\",\")\n    \n    // 校验每个部分\n    for (def part : parts) {\n        def trimmedPart = part.trim()\n        \n        // 空部分不合法\n        if (trimmedPart == \"\") {\n            return \"domain格式错误：逗号分隔的值不能为空\"\n        }\n        \n        // 检查是否为完整域名格式\n        def isFullDomain = trimmedPart.matches(/^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,}\\$/)\n        \n        // 检查是否为域名前缀格式（字母数字和连字符）\n        def isPrefix = trimmedPart.matches(/^[a-zA-Z0-9-]+\\$/)\n        \n        // 必须满足完整域名或域名前缀格式之一\n        if (!isFullDomain && !isPrefix) {\n            return \"domain格式错误：必须为完整域名（如tjf.trade.qunar.com）或域名前缀（如tjf），正确示例：tjf.trade.qunar.com、tjf、ALL\"\n        }\n    }\n    \n    return null\n}\n\n// 入口方法：整行配置校验\nMap validate(Map data) {\n    def errors = [:] as Map<String, String>\n    \n    // 校验domain字段\n    def domainError = validate_domain(data.domain, data)\n    if (domainError != null) {\n        errors[\"domain\"] = domainError\n    }\n    \n    return errors\n}",
+  "testCases": [
+    {
+      "caseName": "完全合法配置-空值",
+      "inputData": {
+        "domain": ""
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "完全合法配置-null值",
+      "inputData": {
+        "domain": null
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "完全合法配置-ALL值",
+      "inputData": {
+        "domain": "ALL"
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "完全合法配置-单个完整域名",
+      "inputData": {
+        "domain": "tjf.trade.qunar.com"
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "完全合法配置-单个域名前缀",
+      "inputData": {
+        "domain": "tjf"
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "完全合法配置-多个完整域名",
+      "inputData": {
+        "domain": "tjf.trade.qunar.com,ppg.trade.qunar.com"
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "完全合法配置-多个域名前缀",
+      "inputData": {
+        "domain": "tjf,ppg"
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "完全合法配置-混合格式",
+      "inputData": {
+        "domain": "tjf.trade.qunar.com,ppg"
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "完全合法配置-带空格分隔符",
+      "inputData": {
+        "domain": "tjf.trade.qunar.com, ppg.trade.qunar.com"
+      },
+      "expectedErrors": {}
+    },
+    {
+      "caseName": "格式错误-包含非法字符",
+      "inputData": {
+        "domain": "tjf@trade.qunar.com"
+      },
+      "expectedErrors": {
+        "domain": "domain格式错误：必须为完整域名（如tjf.trade.qunar.com）或域名前缀（如tjf），正确示例：tjf.trade.qunar.com、tjf、ALL"
+      }
+    },
+    {
+      "caseName": "格式错误-域名前缀包含点",
+      "inputData": {
+        "domain": "tjf."
+      },
+      "expectedErrors": {
+        "domain": "domain格式错误：必须为完整域名（如tjf.trade.qunar.com）或域名前缀（如tjf），正确示例：tjf.trade.qunar.com、tjf、ALL"
+      }
+    },
+    {
+      "caseName": "格式错误-完整域名TLD过短",
+      "inputData": {
+        "domain": "tjf.trade.qunar.c"
+      },
+      "expectedErrors": {
+        "domain": "domain格式错误：必须为完整域名（如tjf.trade.qunar.com）或域名前缀（如tjf），正确示例：tjf.trade.qunar.com、tjf、ALL"
+      }
+    },
+    {
+      "caseName": "格式错误-完整域名以点开头",
+      "inputData": {
+        "domain": ".tjf.trade.qunar.com"
+      },
+      "expectedErrors": {
+        "domain": "domain格式错误：必须为完整域名（如tjf.trade.qunar.com）或域名前缀（如tjf），正确示例：tjf.trade.qunar.com、tjf、ALL"
+      }
+    },
+    {
+      "caseName": "格式错误-完整域名以点结尾",
+      "inputData": {
+        "domain": "tjf.trade.qunar.com."
+      },
+      "expectedErrors": {
+        "domain": "domain格式错误：必须为完整域名（如tjf.trade.qunar.com）或域名前缀（如tjf），正确示例：tjf.trade.qunar.com、tjf、ALL"
+      }
+    },
+    {
+      "caseName": "格式错误-逗号分隔值为空",
+      "inputData": {
+        "domain": "tjf,"
+      },
+      "expectedErrors": {
+        "domain": "domain格式错误：逗号分隔的值不能为空"
+      }
+    },
+    {
+      "caseName": "格式错误-多个逗号分隔值为空",
+      "inputData": {
+        "domain": "tjf,,ppg"
+      },
+      "expectedErrors": {
+        "domain": "domain格式错误：逗号分隔的值不能为空"
+      }
+    },
+    {
+      "caseName": "格式错误-混合格式中部分错误",
+      "inputData": {
+        "domain": "tjf.trade.qunar.com,@invalid"
+      },
+      "expectedErrors": {
+        "domain": "domain格式错误：必须为完整域名（如tjf.trade.qunar.com）或域名前缀（如tjf），正确示例：tjf.trade.qunar.com、tjf、ALL"
+      }
+    },
+    {
+      "caseName": "格式错误-包含空格但不合法",
+      "inputData": {
+        "domain": "tjf trade"
+      },
+      "expectedErrors": {
+        "domain": "domain格式错误：必须为完整域名（如tjf.trade.qunar.com）或域名前缀（如tjf），正确示例：tjf.trade.qunar.com、tjf、ALL"
+      }
+    }
+  ]
+}
